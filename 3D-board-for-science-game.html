@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diabetes Pharmacotherapy Risk Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #f1f5f9;
+        background-image: 
+            radial-gradient(circle at 20% 20%, rgba(0,85,165,0.04) 0%, transparent 50%),
+            radial-gradient(circle at 80% 80%, rgba(76,175,80,0.04) 0%, transparent 50%);
+        color: #1e293b;
+        min-height: 100vh;
+        padding: 20px;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    header {
+        text-align: center;
+        margin-bottom: 28px;
+    }
+
+    h1 {
+        font-size: clamp(22px, 3vw, 30px);
+        font-weight: 700;
+        color: #0f172a;
+        letter-spacing: -0.5px;
+        margin-bottom: 6px;
+    }
+
+    .subtitle {
+        font-size: 14px;
+        color: #64748b;
+        font-weight: 500;
+    }
+
+    .controls {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        margin-bottom: 36px;
+        flex-wrap: wrap;
+    }
+
+    button {
+        padding: 12px 22px;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 14.5px;
+        cursor: pointer;
+        border: none;
+        transition: all 0.2s ease;
+        font-family: 'Inter', sans-serif;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    #showBtn {
+        background: #0055a5;
+        color: white;
+        box-shadow: 0 4px 12px rgba(0,85,165,0.25), 0 1px 2px rgba(0,0,0,0.05);
+    }
+    #showBtn:hover {
+        background: #004a90;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(0,85,165,0.3), 0 1px 2px rgba(0,0,0,0.05);
+    }
+    #showBtn:active { transform: translateY(0); }
+
+    #clearBtn {
+        background: white;
+        color: #334155;
+        border: 1.5px solid #e2e8f0;
+    }
+    #clearBtn:hover {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+        transform: translateY(-1px);
+    }
+
+    .board-scene {
+        perspective: 1800px;
+        perspective-origin: 50% 30%;
+        padding: 20px 10px 80px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .board {
+        background: linear-gradient(180deg, #ffffff 0%, #fdfdfd 100%);
+        border-radius: 28px;
+        padding: 32px 32px 26px;
+        position: relative;
+        transform: rotateX(16deg) rotateZ(-0.3deg);
+        transform-style: preserve-3d;
+        width: 100%;
+        max-width: 1150px;
+        box-shadow:
+            0 0 0 1px rgba(0,0,0,0.06),
+            0 1px 1px rgba(0,0,0,0.03),
+            0 4px 6px rgba(0,0,0,0.04),
+            0 12px 0 #f1f5f9,
+            0 13px 0 #d4dbe3,
+            0 14px 3px rgba(0,0,0,0.08),
+            0 28px 24px -8px rgba(0,0,0,0.18),
+            0 48px 56px -16px rgba(0,0,0,0.12);
+    }
+
+    /* corner screws */
+    .board::before,
+    .board::after,
+    .screw {
+        content: '';
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 30% 30%, #e2e8f0, #94a3b8 60%, #64748b);
+        box-shadow: inset 0 1px 2px rgba(255,255,255,0.8), inset 0 -1px 2px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+        z-index: 5;
+    }
+    .board::before { top: 12px; left: 12px; }
+    .board::after { top: 12px; right: 12px; }
+    .screw.tl { bottom: 12px; left: 12px; }
+    .screw.tr { bottom: 12px; right: 12px; }
+
+    .board-inner {
+        background: white;
+        border-radius: 18px;
+        padding: 3px;
+        box-shadow: inset 0 0 0 1px #e2e8f0, inset 0 2px 4px rgba(0,0,0,0.04);
+    }
+
+    .game-grid {
+        display: grid;
+        grid-template-columns: 190px repeat(6, 1fr) 220px;
+        border: 2px solid #000;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #000;
+        gap: 1.5px;
+    }
+
+    .cell {
+        min-height: 82px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 8px;
+        background: white;
+        position: relative;
+    }
+
+    .cell.header {
+        font-weight: 700;
+        font-size: 13.5px;
+        line-height: 1.25;
+        text-align: center;
+        color: white;
+        min-height: 72px;
+        padding: 14px 8px;
+        letter-spacing: 0.1px;
+    }
+
+    .cell.header.main {
+        background: #d6e9f8;
+        color: #003a70;
+        font-size: 15px;
+        font-weight: 700;
+        justify-content: flex-start;
+        padding-left: 20px;
+    }
+
+    .cell.header.blue {
+        background: #0055a5;
+    }
+
+    .cell.header.green-total {
+        background: #4CAF50;
+    }
+
+    .cell.row-label {
+        background: #e8f2fc;
+        color: #003a70;
+        font-weight: 700;
+        font-size: 15px;
+        justify-content: flex-start;
+        padding-left: 20px;
+        letter-spacing: -0.1px;
+    }
+
+    .cell.data {
+        background: #ffffff;
+    }
+
+    .cell.total {
+        background: #f8fdf8;
+        padding: 14px 12px;
+    }
+
+    .holes-total {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px 16px;
+        width: 100%;
+        max-width: 150px;
+    }
+
+    /* recessed holes */
+    .hole {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #0a0e14;
+        position: relative;
+        cursor: pointer;
+        transition: transform 0.15s ease;
+        box-shadow:
+            inset 0 10px 12px rgba(0,0,0,0.95),
+            inset 0 -2px 3px rgba(255,255,255,0.07),
+            inset 0 0 0 3px #000,
+            inset 0 0 0 4px #1e293b,
+            0 1px 0 rgba(255,255,255,1),
+            0 2px 2px rgba(0,0,0,0.15);
+    }
+
+    .hole:hover {
+        transform: scale(1.06);
+    }
+    .hole:active {
+        transform: scale(0.98);
+    }
+
+    .hole::after {
+        content: '';
+        position: absolute;
+        top: 22%;
+        left: 22%;
+        width: 35%;
+        height: 25%;
+        background: radial-gradient(ellipse at center, rgba(255,255,255,0.15) 0%, transparent 70%);
+        border-radius: 50%;
+        opacity: 0.5;
+        pointer-events: none;
+    }
+
+    .ball {
+        position: absolute;
+        inset: 3px;
+        border-radius: 50%;
+        transform: translateY(-1px);
+        animation: dropIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        z-index: 2;
+    }
+
+    @keyframes dropIn {
+        0% { transform: translateY(-24px) scale(0.7); opacity: 0; }
+        70% { transform: translateY(1px) scale(1.05); opacity: 1; }
+        100% { transform: translateY(-1px) scale(1); opacity: 1; }
+    }
+
+    .ball.red {
+        background: radial-gradient(circle at 30% 25%, #ff9b9b 0%, #ff6b6b 15%, #ef4444 35%, #dc2626 65%, #991b1b 100%);
+        box-shadow:
+            inset -3px -4px 6px rgba(100,0,0,0.5),
+            inset 3px 3px 6px rgba(255,200,200,0.6),
+            inset 0 0 8px rgba(255,255,255,0.2),
+            0 3px 5px rgba(0,0,0,0.4),
+            0 1px 2px rgba(0,0,0,0.3);
+    }
+
+    .ball.green {
+        background: radial-gradient(circle at 30% 25%, #b9f8bc 0%, #86efac 15%, #4ade80 35%, #22c55e 65%, #15803d 100%);
+        box-shadow:
+            inset -3px -4px 6px rgba(0,80,20,0.5),
+            inset 3px 3px 6px rgba(220,255,220,0.7),
+            inset 0 0 8px rgba(255,255,255,0.2),
+            0 3px 5px rgba(0,0,0,0.4),
+            0 1px 2px rgba(0,0,0,0.3);
+    }
+
+    .ball::after {
+        content: '';
+        position: absolute;
+        top: 18%;
+        left: 22%;
+        width: 28%;
+        height: 22%;
+        background: radial-gradient(ellipse, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.3) 40%, transparent 70%);
+        border-radius: 50%;
+        transform: rotate(-20deg);
+        filter: blur(0.5px);
+    }
+
+    /* Legend */
+    .legend {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 36px;
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1.5px solid #e2e8f0;
+        flex-wrap: wrap;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        color: #475569;
+        font-weight: 600;
+    }
+
+    .legend-ball {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        position: relative;
+        box-shadow:
+            inset -2px -2px 4px rgba(0,0,0,0.3),
+            inset 2px 2px 4px rgba(255,255,255,0.4),
+            0 2px 3px rgba(0,0,0,0.2);
+    }
+    .legend-ball.red {
+        background: radial-gradient(circle at 30% 25%, #ff9b9b, #ef4444 35%, #dc2626 65%, #991b1b);
+    }
+    .legend-ball.green {
+        background: radial-gradient(circle at 30% 25%, #b9f8bc, #4ade80 35%, #22c55e 65%, #15803d);
+    }
+    .legend-ball::after {
+        content: '';
+        position: absolute;
+        top: 18%; left: 22%;
+        width: 30%; height: 24%;
+        background: radial-gradient(ellipse, rgba(255,255,255,0.85), transparent 70%);
+        border-radius: 50%;
+        transform: rotate(-20deg);
+    }
+
+    .board-label {
+        position: absolute;
+        bottom: 8px;
+        right: 20px;
+        font-size: 10px;
+        color: #94a3b8;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+    }
+
+    /* Responsive */
+    @media (max-width: 1100px) {
+        .board { transform: rotateX(13deg) rotateZ(-0.3deg); padding: 24px; }
+        .game-grid { grid-template-columns: 160px repeat(6, minmax(85px,1fr)) 190px; }
+        .cell { min-height: 74px; }
+        .cell.header { font-size: 12.5px; min-height: 66px; }
+        .cell.row-label { font-size: 14px; padding-left: 14px; }
+        .hole { width: 28px; height: 28px; }
+        .holes-total { gap: 10px 12px; max-width: 130px; }
+    }
+
+    @media (max-width: 860px) {
+        body { padding: 12px; }
+        .board-scene {
+            overflow-x: auto;
+            padding: 10px 0 60px;
+            justify-content: flex-start;
+            -webkit-overflow-scrolling: touch;
+        }
+        .board {
+            transform: rotateX(10deg);
+            min-width: 840px;
+            margin: 0 10px;
+        }
+        .controls {
+            position: sticky;
+            left: 0;
+            right: 0;
+            background: rgba(241,245,249,0.85);
+            backdrop-filter: blur(8px);
+            padding: 12px;
+            margin: -12px -12px 20px;
+            border-bottom: 1px solid #e2e8f0;
+            z-index: 20;
+        }
+    }
+
+    @media (max-width: 480px) {
+        h1 { font-size: 20px; }
+        button { padding: 10px 16px; font-size: 14px; }
+    }
+</style>
+</head>
+<body>
+<div class="page">
+    <header>
+        <h1>Diabetes Pharmacotherapy Risk Board</h1>
+        <p class="subtitle">Physical Magnetic Board Prototype — Place red/green balls to assess risk</p>
+    </header>
+
+    <div class="controls">
+        <button id="showBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            Show Example Placement
+        </button>
+        <button id="clearBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            Clear Board
+        </button>
+    </div>
+
+    <div class="board-scene">
+        <div class="board">
+            <div class="screw tl"></div>
+            <div class="screw tr"></div>
+            <div class="board-inner">
+                <div class="game-grid" id="gameGrid">
+                    <!-- Header Row -->
+                    <div class="cell header main">Therapeutic Class</div>
+                    <div class="cell header blue">Hypoglycemia</div>
+                    <div class="cell header blue">Diabetic<br>ketoacidosis</div>
+                    <div class="cell header blue">Genital<br>Infection</div>
+                    <div class="cell header blue">Weight<br>Gain</div>
+                    <div class="cell header blue">CV Risk</div>
+                    <div class="cell header blue">Volume<br>Depletion</div>
+                    <div class="cell header green-total">Total Risk Score</div>
+
+                    <!-- Sulfonylureas -->
+                    <div class="cell row-label">Sulfonylureas</div>
+                    <div class="cell data"><div class="hole" data-color="red"></div></div>
+                    <div class="cell data"><div class="hole" data-color="green"></div></div>
+                    <div class="cell data"><div class="hole" data-color="green"></div></div>
+                    <div class="cell data"><div class="hole" data-color="red"></div></div>
+                    <div class="cell data"><div class="hole" data-color="red"></div></div>
+                    <div class="cell data"><div class="hole" data-color="red"></div></div>
+                    <div class="cell total">
+                        <div class="holes-total">
+                            <div class="hole" data-color="red"></div>
+                            <div class="hole" data-color="green"></div>
+                            <div class="hole" data-color="green"></div>
+                            <div class="hole" data-color="red"></div>
+                            <div class="hole" data-color="red"></div>
+                            <div class="hole" data-color="red"></div>
+                        </div>
+                    </div>
+
+                    <!-- SGLT-2 Inhibitors -->
+                    <div class="cell row-label">SGLT-2 Inhibitors</div>
+                    <div class="cell data"><div class="hole" data-color="green"></div></div>
+                    <div class="cell data"><div class="hole" data-color="red"></div></div>
+                    <div class="cell data"><div class="hole" data-color="red"></div></div>
+                    <div class="cell data"><div class="hole" data-color="green"></div></div>
+                    <div class="cell data"><div class="hole" data-color="green"></div></div>
+                    <div class="cell data"><div class="hole" data-color="red"></div></div>
+                    <div class="cell total">
+                        <div class="holes-total">
+                            <div class="hole" data-color="green"></div>
+                            <div class="hole" data-color="red"></div>
+                            <div class="hole" data-color="red"></div>
+                            <div class="hole" data-color="green"></div>
+                            <div class="hole" data-color="green"></div>
+                            <div class="hole" data-color="red"></div>
+                        </div>
+                    </div>
+
+                    <!-- DPP-4 Inhibitors -->
+                    <div class="cell row-label">DPP-4 Inhibitors</div>
+                    <div class="cell data"><div class="hole" data-color="green"></div></div>
+                    <div class="cell data"><div class="hole" data-color="green"></div></div>
+                    <div class="cell data"><div class="hole" data-color="green"></div></div>
+                    <div class="cell data"><div class="hole" data-color="green"></div></div>
+                    <div class="cell data"><div class="hole" data-color="green"></div></div>
+                    <div class="cell data"><div class="hole" data-color="green"></div></div>
+                    <div class="cell total">
+                        <div class="holes-total">
+                            <div class="hole" data-color="green"></div>
+                            <div class="hole" data-color="green"></div>
+                            <div class="hole" data-color="green"></div>
+                            <div class="hole" data-color="green"></div>
+                            <div class="hole" data-color="green"></div>
+                            <div class="hole" data-color="green"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-ball red"></div>
+                        <span>Red Ball = High Risk</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-ball green"></div>
+                        <span>Green Ball = Low Risk</span>
+                    </div>
+                    <div class="legend-item" style="color:#64748b; font-weight:500; font-size:13px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity:0.7"><path d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/></svg>
+                        Click holes to place/remove balls
+                    </div>
+                </div>
+            </div>
+            <div class="board-label">MED-ED PROTOTYPE v1.0</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const showBtn = document.getElementById('showBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const holes = document.querySelectorAll('.hole');
+
+    function placeBall(hole) {
+        if (hole.querySelector('.ball')) return;
+        const color = hole.dataset.color;
+        const ball = document.createElement('div');
+        ball.className = `ball ${color}`;
+        hole.appendChild(ball);
+    }
+
+    function removeBall(hole) {
+        const ball = hole.querySelector('.ball');
+        if (ball) {
+            ball.style.animation = 'dropIn 0.25s reverse ease-in';
+            setTimeout(() => ball.remove(), 150);
+        }
+    }
+
+    function showExample() {
+        holes.forEach((hole, i) => {
+            setTimeout(() => placeBall(hole), i * 35);
+        });
+        showBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg> Example Placed`;
+        setTimeout(() => {
+            showBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Show Example Placement`;
+        }, 2000);
+    }
+
+    function clearBoard() {
+        holes.forEach((hole, i) => {
+            setTimeout(() => removeBall(hole), i * 20);
+        });
+    }
+
+    showBtn.addEventListener('click', showExample);
+    clearBtn.addEventListener('click', clearBoard);
+
+    // Interactive clicking
+    holes.forEach(hole => {
+        hole.addEventListener('click', () => {
+            if (hole.querySelector('.ball')) {
+                removeBall(hole);
+            } else {
+                placeBall(hole);
+            }
+        });
+    });
+
+    // Auto-demo on load
+    window.addEventListener('load', () => {
+        setTimeout(showExample, 600);
+    });
+</script>
+<script>(function(){document.addEventListener("click",function(e){var a=e.target.closest("[data-product-id]");if(!a)return;e.preventDefault();var pid=a.getAttribute("data-product-id");if(pid)parent.postMessage({type:"ecto-artifact-link-click",productId:pid},"*")})})();</script>
+</body>
+</html>
